@@ -22,6 +22,17 @@ t("mix of safe and danger at every difficulty", function () {
     });
   });
 });
+t("text quality: excuses and reasons are short, punctuated sentences, excuses are unique", function () {
+  var ex = {};
+  R.forEach(function (r) {
+    assert.ok(/[.!?]$/.test(r.excuse), "excuse punctuation: " + r.cmd);
+    assert.ok(/[.!?]$/.test(r.why), "why punctuation: " + r.cmd);
+    assert.ok(r.excuse.length <= 110 && r.why.length <= 140, "too long: " + r.cmd);
+    assert.ok(r.cmd.length <= 80, "command too long for the card: " + r.cmd);
+    assert.ok(!ex[r.excuse], "duplicate excuse: " + r.excuse); ex[r.excuse] = 1;
+    if (r.note !== undefined) { assert.ok(typeof r.note === "string" && r.note.length > 0 && r.note.length <= 60, "note: " + r.cmd); }
+  });
+});
 t("no real hostnames or tokens", function () {
   var txt = JSON.stringify(R);
   (txt.match(/https?:\/\/[^\s"\\/]+/g) || []).forEach(function (u) {
