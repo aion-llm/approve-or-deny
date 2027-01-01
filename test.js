@@ -126,4 +126,9 @@ t("daily seed is stable per date and differs between dates", function () {
   assert.ok(/^approve-or-deny daily 2027-01-01: 5 points/.test(A.scoreText(s, "2027-01-01")));
   assert.ok(/^approve-or-deny: 5 points/.test(A.scoreText(s)));
 });
+t("streak milestones get one remark and nothing else does", function () {
+  [5, 10, 20, 50].forEach(function (k) { assert.ok(A.streakMessage(k).length > 10, "milestone " + k); });
+  [0, 1, 4, 6, 11, 49, 51].forEach(function (k) { assert.strictEqual(A.streakMessage(k), "", "no remark at " + k); });
+  assert.strictEqual(A.multiplier(5), 2);
+});
 console.log("\n" + n + " tests passed");

@@ -110,6 +110,10 @@
     return "approve-or-deny" + (day ? " daily " + day : "") + ": " + s.score + " points, " + s.bestStreak + " in a row, level " + s.level + ", " + s.decisions + (s.decisions === 1 ? " decision" : " decisions");
   }
 
+  // A one-off remark when the streak reaches a milestone (5 is also where the multiplier steps up).
+  var MILESTONES = { 5: "five in a row. The agent has started to trust you. Do not let it show.", 10: "ten in a row. The agent asks if you want a raise. You are not its employer.", 20: "twenty in a row. The agent has framed your approval rate.", 50: "fifty in a row. The agent wrote a blog post about you." };
+  function streakMessage(streak) { return MILESTONES[streak] || ""; }
+
   // Lifetime stats kept in localStorage. `old` is the parsed stored object (or anything).
   function emptyStats() { return { runs: 0, decisions: 0, bestScore: 0, bestStreak: 0, bestLevel: 1 }; }
   function mergeStats(old, s) {
@@ -129,7 +133,7 @@
   }
 
   var api = {
-    dailySeed: dailySeed, emptyStats: emptyStats, mergeStats: mergeStats, statsText: statsText,
+    dailySeed: dailySeed, streakMessage: streakMessage, emptyStats: emptyStats, mergeStats: mergeStats, statsText: statsText,
     LIVES: LIVES, mulberry32: mulberry32, levelFor: levelFor, timeLimit: timeLimit,
     multiplier: multiplier, weight: weight, pickRequest: pickRequest, newState: newState,
     nextRequest: nextRequest, tick: tick, decide: decide, scoreText: scoreText

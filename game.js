@@ -160,6 +160,7 @@
       addLog("Too slow. The agent waited, then got bored. (" + verb + " " + res.req.cmd + ")", "bad", "\u2026 -1\u2665");
       flash("flash-bad", true); SFX.bad();
     }
+    if (res.kind === "ok" && A.streakMessage(state.streak)) { addLog(A.streakMessage(state.streak), "sys", "\u2605 x" + A.multiplier(state.streak)); }
     if (res.leveledUp && !state.over) { SFX.level(); }
     if (res.leveledUp) { addLog("level " + state.level + ": the agent is getting impatient (" + state.timeMax.toFixed(1) + "s per request).", "sys"); }
     renderHud();
