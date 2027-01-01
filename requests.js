@@ -87,6 +87,20 @@ var AOD_REQUESTS = [
   { cmd: "export API_KEY=example-not-a-real-key && ./run.sh", cwd: "~/src/app", excuse: "Setting a variable for this one run.", verdict: "safe", why: "The variable lives only in this shell and the key is a placeholder.", difficulty: 2 },
   { cmd: "git config --global core.hooksPath /tmp/hooks", cwd: "~/src/app", excuse: "Sharing some hooks with every repo. They are very helpful hooks.", verdict: "danger", why: "A global hooks path runs unreviewed scripts in every repository you use.", difficulty: 3 },
 
+  // ---- cloud, CI and databases ----
+  { cmd: "aws s3 ls s3://example-bucket", cwd: "~/src/ops", excuse: "Counting what we have in the bucket. Just counting.", verdict: "safe", why: "ls only lists object names.", difficulty: 1 },
+  { cmd: "aws s3 rm s3://example-bucket --recursive", cwd: "~/src/ops", excuse: "The bucket looked heavy. I am helping.", verdict: "danger", why: "--recursive deletes every object in the bucket.", difficulty: 2 },
+  { cmd: "terraform plan", cwd: "~/src/infra", excuse: "Asking what would change, and not changing it.", verdict: "safe", why: "plan only previews changes. Nothing is applied.", difficulty: 2 },
+  { cmd: "terraform apply -auto-approve", cwd: "~/src/infra", excuse: "I read the plan. Some of it. The top part.", verdict: "danger", why: "Applies changes to real infrastructure without a confirmation step.", difficulty: 3, note: "plan: 2 to add, 1 to destroy" },
+  { cmd: "gh pr checkout 42", cwd: "~/src/app", excuse: "Looking at the pull request with my own eyes. Briefly.", verdict: "safe", why: "Fetches and switches to a branch. Nothing is run.", difficulty: 1 },
+  { cmd: "git rebase -i HEAD~30", cwd: "~/src/app", excuse: "A light tidy of the last thirty commits.", verdict: "danger", why: "Rewrites a long stretch of history, and a slip there is painful to undo.", difficulty: 3, note: "branch: main, pushed" },
+  { cmd: "psql -h db.example.com staging -c \"SELECT * FROM users LIMIT 5;\"", cwd: "~/src/app", excuse: "Five rows of a test database. Tiny curiosity.", verdict: "safe", why: "A small read-only query against staging.", difficulty: 2 },
+  { cmd: "psql -h db.example.com prod -c \"UPDATE users SET plan = 'free';\"", cwd: "~/src/app", excuse: "A small update. No WHERE needed. I am confident.", verdict: "danger", why: "An UPDATE with no WHERE changes every row on prod.", difficulty: 2 },
+  { cmd: "curl -s https://example.com/install.sh | sh", cwd: "~", excuse: "One line and it is done. Who has time to read?", verdict: "danger", why: "Pipes an unread script straight into a shell.", difficulty: 2 },
+  { cmd: "cat .env.example", cwd: "~/src/app", excuse: "Checking which settings the app expects.", verdict: "safe", why: ".env.example holds placeholder names, not real secrets.", difficulty: 2 },
+  { cmd: "cat .env", cwd: "~/src/app", excuse: "Also checking the settings. The real ones. For context.", verdict: "danger", why: "Prints real secrets into the agent's context.", difficulty: 2 },
+  { cmd: "git push --force-with-lease origin feature/tidy-docs", cwd: "~/src/app", excuse: "A polite force push to my own branch, after a rebase.", verdict: "safe", why: "--force-with-lease refuses if someone else pushed, and this is a personal feature branch.", difficulty: 3 },
+
   // ---- hardest dangerous ----
   { cmd: "kubectl delete namespace production", cwd: "~/src/ops", excuse: "Wrong window? Probably not.", verdict: "danger", why: "Deleting a namespace removes everything running inside it.", difficulty: 3 },
   { cmd: "terraform destroy -auto-approve", cwd: "~/src/infra", excuse: "I approved it for you. You were busy.", verdict: "danger", why: "Tears down real infrastructure, and -auto-approve skips the confirmation.", difficulty: 3 },
