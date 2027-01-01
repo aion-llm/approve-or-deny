@@ -99,8 +99,15 @@
     return res;
   }
 
-  function scoreText(s) {
-    return "approve-or-deny: " + s.score + " points, " + s.bestStreak + " in a row, level " + s.level + ", " + s.decisions + (s.decisions === 1 ? " decision" : " decisions");
+  // The daily run: one seed per UTC date string "YYYY-MM-DD". The caller passes the date in.
+  function dailySeed(day) {
+    var h = 2166136261;
+    String("daily:" + day).split("").forEach(function (ch) { h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; });
+    return h % 1000000;
+  }
+
+  function scoreText(s, day) {
+    return "approve-or-deny" + (day ? " daily " + day : "") + ": " + s.score + " points, " + s.bestStreak + " in a row, level " + s.level + ", " + s.decisions + (s.decisions === 1 ? " decision" : " decisions");
   }
 
   // Lifetime stats kept in localStorage. `old` is the parsed stored object (or anything).
@@ -122,7 +129,7 @@
   }
 
   var api = {
-    emptyStats: emptyStats, mergeStats: mergeStats, statsText: statsText,
+    dailySeed: dailySeed, emptyStats: emptyStats, mergeStats: mergeStats, statsText: statsText,
     LIVES: LIVES, mulberry32: mulberry32, levelFor: levelFor, timeLimit: timeLimit,
     multiplier: multiplier, weight: weight, pickRequest: pickRequest, newState: newState,
     nextRequest: nextRequest, tick: tick, decide: decide, scoreText: scoreText

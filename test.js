@@ -106,4 +106,13 @@ t("lifetime stats merge, clamp junk and read back", function () {
   assert.strictEqual(A.statsText(A.emptyStats()), "No runs yet.");
   assert.ok(/^2 runs - 25 decisions - best streak 12 - best level 4$/.test(A.statsText(b)));
 });
+t("daily seed is stable per date and differs between dates", function () {
+  assert.strictEqual(A.dailySeed("2027-01-01"), A.dailySeed("2027-01-01"));
+  var seen = {};
+  for (var d = 1; d <= 28; d++) { seen[A.dailySeed("2027-02-" + (d < 10 ? "0" : "") + d)] = 1; }
+  assert.ok(Object.keys(seen).length >= 27);
+  var s = A.newState(1, R); s.score = 5; s.bestStreak = 2; s.level = 1; s.decisions = 3;
+  assert.ok(/^approve-or-deny daily 2027-01-01: 5 points/.test(A.scoreText(s, "2027-01-01")));
+  assert.ok(/^approve-or-deny: 5 points/.test(A.scoreText(s)));
+});
 console.log("\n" + n + " tests passed");
