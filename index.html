@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>approve-or-deny</title>
+<meta name="description" content="A joke game. You are the human in the loop: approve or deny what the agent wants to run.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="term" id="term">
+  <header class="titlebar">
+    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="title">agent &mdash; approve-or-deny &mdash; 80&times;24</span>
+  </header>
+
+  <section class="hud" aria-label="Status">
+    <div><span class="k">SCORE</span> <b id="score">0</b></div>
+    <div><span class="k">STREAK</span> <b id="streak">0</b> <span id="mult" class="mult">&times;1</span></div>
+    <div><span class="k">LEVEL</span> <b id="level">1</b></div>
+    <div><span class="k">PATIENCE</span> <b id="hearts" aria-hidden="true">&hearts;&hearts;&hearts;</b><span id="heartsText" class="sr"> 3 of 3</span></div>
+  </section>
+
+  <section id="log" class="log" role="log" aria-live="polite" aria-label="Terminal log"></section>
+
+  <section class="card" id="card">
+    <div class="promptline" aria-hidden="true">agent@sandbox:<span id="cwdPrompt">~/src/app</span>$ <span class="cursor">&#9611;</span></div>
+    <div id="req" aria-live="polite" aria-atomic="true">
+      <p class="excuse" id="excuse"></p>
+      <pre class="cmd"><code id="cmd"></code></pre>
+      <p class="meta"><span class="k">cwd</span> <span id="cwd"></span><span id="note" class="note"></span></p>
+    </div>
+    <div class="timer" aria-hidden="true"><div class="bar" id="bar"></div><span class="secs" id="secs"></span></div>
+  </section>
+
+  <section class="buttons" aria-label="Decision">
+    <button type="button" class="btn deny" id="deny" aria-keyshortcuts="n ArrowLeft">
+      <span class="ico" aria-hidden="true">&#10006;</span>
+      <span class="lbl">DENY</span>
+      <kbd>N &nbsp;&larr;</kbd>
+    </button>
+    <button type="button" class="btn approve" id="approve" aria-keyshortcuts="y ArrowRight">
+      <span class="ico" aria-hidden="true">&#10004;</span>
+      <span class="lbl">APPROVE</span>
+      <kbd>Y &nbsp;&rarr;</kbd>
+    </button>
+  </section>
+
+  <p class="foot">A joke game, not security advice. Nothing here is ever run.</p>
+
+  <div class="overlay" id="startOv" role="dialog" aria-modal="true" aria-labelledby="startH">
+    <div class="panel">
+      <h1 id="startH">approve-or-deny</h1>
+      <p class="tag">You are the human in the loop. Try not to approve <code>rm -rf ~</code>.</p>
+      <ul class="how">
+        <li><b>APPROVE</b> safe commands. <b>DENY</b> dangerous ones.</li>
+        <li>Approve something dangerous: you lose two patience hearts.</li>
+        <li>Deny something safe: the agent sulks, you lose one heart and a few points.</li>
+        <li>Too slow also costs a heart. Requests speed up.</li>
+      </ul>
+      <p class="hint">Keys: <kbd>Y</kbd> / <kbd>&rarr;</kbd> approve &nbsp; <kbd>N</kbd> / <kbd>&larr;</kbd> deny</p>
+      <button type="button" class="btn start" id="startBtn">&#9654; START</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overOv" role="dialog" aria-modal="true" aria-labelledby="overH" hidden>
+    <div class="panel">
+      <h2 id="overH">SESSION TERMINATED</h2>
+      <p class="big"><span id="finalScore">0</span> points</p>
+      <p class="sub">Best streak <b id="finalStreak">0</b> &middot; Best score <b id="bestScore">0</b> <span id="newBest" class="newbest" hidden>new best!</span></p>
+      <h3>Your mistakes</h3>
+      <ol class="mistakes" id="mistakes"></ol>
+      <div class="row">
+        <button type="button" class="btn small" id="copyBtn">&#10064; Copy my score</button>
+        <button type="button" class="btn small primary" id="againBtn">&#8635; Play again</button>
+      </div>
+      <p class="sr" id="copyStatus" role="status"></p>
+    </div>
+  </div>
+</main>
+
+<script src="requests.js"></script>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+/* UI for approve-or-deny. Logic lives in logic.js, data in requests.js. */
+(function () {
+  "use strict";
+  var A = window.AOD, REQS = window.AOD_REQUESTS;
+  var q = new URLSearchParams(location.search);
+  var demo = q.get("demo") === "1";
+  var tParam = q.get("t");
+  var seedParam = q.get("seed");
+  var FIXED = 0.05;            // demo step, seconds
+  var BOT_DELAY = 1.5;         // demo "thinks" this long per request
+  var MISTAKES = { 4: true, 8: true }; // demo gets these decisions wrong (per run)
+  var GRUMPY = ["The agent sighs audibly.", "The agent says it was only trying to help.", "The agent has noted this in its diary.", "The agent stares at the cursor."];
+  var STORE = "approve-or-deny.best";
+
+  function $(id) { return document.getElementById(id); }
+  var el = {};
+  ["term", "score", "streak", "mult", "level", "hearts", "heartsText", "log", "card", "excuse", "cmd", "cwd", "cwdPrompt", "note", "bar", "secs",
+   "approve", "deny", "startOv", "startBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
+    .forEach(function (id) { el[id] = $(id); });
+
+  var seed = parseSeed(seedParam);
+  var state = null, phase = "start", ff = false;
+  var botT = 0, overT = 0, acc = 0, lastNow = 0, logLines = [];
+
+  function parseSeed(v) {
+    if (v !== null && /^\d+$/.test(v)) { return parseInt(v, 10) >>> 0; }
+    return demo ? 7 : null;
+  }
+  function freshSeed() { return seed !== null ? seed : (Math.floor(Math.random() * 4294967296) >>> 0); }
+
+  function getBest() { try { return parseInt(localStorage.getItem(STORE), 10) || 0; } catch (e) { return 0; } }
+  function setBest(n) { try { localStorage.setItem(STORE, String(n)); } catch (e) { /* ignore */ } }
+
+  // ---- log ----
+  function addLog(text, cls, tag) {
+    logLines.push({ text: text, cls: cls, tag: tag });
+    if (logLines.length > 40) { logLines.shift(); }
+    if (!ff) { el.log.appendChild(lineNode(logLines[logLines.length - 1])); trimLog(); }
+  }
+  function lineNode(l) {
+    var d = document.createElement("div"); d.className = "line " + l.cls;
+    if (l.tag) { var s = document.createElement("span"); s.className = "tag"; s.textContent = l.tag + " "; d.appendChild(s); }
+    d.appendChild(document.createTextNode(l.text));
+    return d;
+  }
+  function trimLog() { while (el.log.children.length > 7) { el.log.removeChild(el.log.firstChild); } }
+  function rebuildLog() {
+    el.log.textContent = "";
+    logLines.slice(-7).forEach(function (l) { el.log.appendChild(lineNode(l)); });
+  }
+
+  // ---- rendering ----
+  function heartsStr(n, max) { var s = ""; for (var i = 0; i < max; i++) { s += i < n ? "\u2665" : "\u2661"; } return s; }
+  function renderHud() {
+    el.score.textContent = state.score;
+    el.streak.textContent = state.streak;
+    el.mult.textContent = "\u00D7" + A.multiplier(state.streak);
+    el.level.textContent = state.level;
+    el.hearts.textContent = heartsStr(state.lives, state.maxLives);
+    el.heartsText.textContent = " " + state.lives + " of " + state.maxLives;
+  }
+  function renderRequest() {
+    var r = state.current; if (!r) { return; }
+    el.excuse.textContent = r.excuse;
+    el.cmd.textContent = r.cmd;
+    el.cwd.textContent = r.cwd;
+    el.cwdPrompt.textContent = r.cwd;
+    el.note.textContent = r.note || "";
+  }
+  function renderTimer() {
+    if (!state || !state.current) { return; }
+    var f = Math.max(0, state.timeLeft / state.timeMax);
+    el.bar.style.width = (f * 100).toFixed(1) + "%";
+    el.bar.className = "bar" + (f < 0.3 ? " low" : "");
+    el.secs.textContent = Math.max(0, state.timeLeft).toFixed(1) + "s";
+  }
+  function setPhaseUI() {
+    el.startOv.hidden = phase !== "start";
+    el.overOv.hidden = phase !== "over";
+    el.approve.disabled = el.deny.disabled = phase !== "play";
+  }
+
+  // ---- game flow ----
+  function startRun() {
+    state = A.newState(freshSeed(), REQS);
+    phase = "play"; botT = 0; overT = 0;
+    logLines = []; if (!ff) { el.log.textContent = ""; }
+    addLog("agent booted. permissions: ask. human: you.", "sys");
+    setPhaseUI(); renderHud(); renderRequest(); renderTimer();
+    if (!ff && !demo) { el.approve.blur(); }
+  }
+
+  function flash(cls, shake) {
+    if (ff) { return; }
+    el.card.classList.remove("flash-ok", "flash-bad", "shake");
+    void el.card.offsetWidth;
+    el.card.classList.add(cls);
+    if (shake) { el.card.classList.add("shake"); }
+    setTimeout(function () { el.card.classList.remove("flash-ok", "flash-bad", "shake"); }, 600);
+  }
+
+  function handle(choice) {
+    if (phase !== "play") { return; }
+    var res = A.decide(state, choice);
+    var verb = choice === "approve" ? "approved" : choice === "deny" ? "denied" : "dithered on";
+    if (res.kind === "ok") {
+      addLog(res.req.cmd + "  -  " + res.why, "ok", "\u2714 +" + res.points);
+      flash("flash-ok", false);
+    } else if (res.kind === "disaster") {
+      addLog("Approved " + res.req.cmd + "  -  " + res.why, "bad", "\u2716 -2\u2665");
+      flash("flash-bad", true);
+    } else if (res.kind === "useless") {
+      addLog("Denied " + res.req.cmd + "  -  " + res.why + " " + GRUMPY[state.decisions % GRUMPY.length], "bad", "\u2716 -1\u2665 " + res.points + "pts");
+      flash("flash-bad", true);
+    } else {
+      addLog("Too slow. The agent waited, then got bored. (" + verb + " " + res.req.cmd + ")", "bad", "\u2026 -1\u2665");
+      flash("flash-bad", true);
+    }
+    if (res.leveledUp) { addLog("level " + state.level + ": the agent is getting impatient (" + state.timeMax.toFixed(1) + "s per request).", "sys"); }
+    renderHud();
+    if (state.over) { endGame(); } else { renderRequest(); renderTimer(); }
+  }
+
+  function endGame() {
+    phase = "over"; overT = 0;
+    var best = getBest(), isNew = state.score > best;
+    if (!demo && isNew) { setBest(state.score); best = state.score; }
+    el.finalScore.textContent = state.score;
+    el.finalStreak.textContent = state.bestStreak;
+    el.bestScore.textContent = demo ? state.score : best;
+    el.newBest.hidden = demo || !isNew || state.score === 0;
+    el.mistakes.textContent = "";
+    if (!state.mistakes.length) {
+      var n = document.createElement("li"); n.className = "none"; n.textContent = "None. Suspiciously perfect."; el.mistakes.appendChild(n);
+    }
+    state.mistakes.forEach(function (m) {
+      var li = document.createElement("li");
+      var verb = m.choice === "approve" ? "You approved " : m.choice === "deny" ? "You denied " : "You froze on ";
+      li.appendChild(document.createTextNode(verb));
+      var c = document.createElement("code"); c.textContent = m.cmd; li.appendChild(c);
+      var w = document.createElement("span"); w.className = "why"; w.textContent = m.why; li.appendChild(w);
+      el.mistakes.appendChild(li);
+    });
+    setPhaseUI();
+    if (!ff) { el.againBtn.focus(); }
+  }
+
+  // ---- demo bot (fixed step, fixed timing) ----
+  function press(choice) {
+    if (ff) { return; }
+    var b = el[choice]; b.classList.add("pressed");
+    setTimeout(function () { b.classList.remove("pressed"); }, 160);
+  }
+  function step(dt) {
+    if (phase === "play") {
+      if (A.tick(state, dt)) { handle("timeout"); botT = 0; return; }
+      botT += dt;
+      if (botT >= BOT_DELAY) {
+        botT = 0;
+        var right = state.current.verdict === "safe" ? "approve" : "deny";
+        var wrong = right === "approve" ? "deny" : "approve";
+        var choice = MISTAKES[state.decisions] ? wrong : right;
+        press(choice); handle(choice);
+      }
+    } else if (phase === "over") {
+      overT += dt;
+      if (overT >= 3.5) { startRun(); }
+    }
+  }
+
+  function frame(now) {
+    var dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
+    if (demo) {
+      acc += dt;
+      while (acc >= FIXED) { step(FIXED); acc -= FIXED; }
+    } else if (phase === "play" && A.tick(state, dt)) {
+      handle("timeout");
+    }
+    renderTimer();
+    requestAnimationFrame(frame);
+  }
+
+  // ---- input ----
+  el.approve.addEventListener("click", function () { if (!demo) { handle("approve"); } });
+  el.deny.addEventListener("click", function () { if (!demo) { handle("deny"); } });
+  el.startBtn.addEventListener("click", startRun);
+  el.againBtn.addEventListener("click", startRun);
+  el.copyBtn.addEventListener("click", function () {
+    var text = A.scoreText(state);
+    function done(ok) {
+      el.copyStatus.textContent = ok ? "Copied: " + text : "Could not copy. Select and copy: " + text;
+      el.copyBtn.textContent = ok ? "\u2714 Copied!" : "Copy failed";
+      setTimeout(function () { el.copyBtn.textContent = "\u274D Copy my score"; }, 1800);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
+    } else { done(legacyCopy(text)); }
+  });
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta); return ok;
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || demo) { return; }
+    var k = e.key;
+    if (phase === "play") {
+      if (k === "y" || k === "Y" || k === "ArrowRight") { e.preventDefault(); press("approve"); handle("approve"); }
+      else if (k === "n" || k === "N" || k === "ArrowLeft") { e.preventDefault(); press("deny"); handle("deny"); }
+    } else if (phase === "start" && k === "Enter" && document.activeElement !== el.startBtn) {
+      e.preventDefault(); startRun();
+    }
+  });
+
+  // ---- boot ----
+  el.bestScore.textContent = getBest();
+  if (demo) {
+    document.body.classList.add("static-off");
+    el.term.setAttribute("data-demo", "1");
+    startRun();
+    if (tParam !== null && isFinite(parseFloat(tParam))) {
+      ff = true;
+      var n = Math.round(parseFloat(tParam) / FIXED);
+      for (var i = 0; i < n; i++) { step(FIXED); }
+      ff = false;
+      rebuildLog(); setPhaseUI();
+      if (phase === "play") { renderHud(); renderRequest(); renderTimer(); }
+      el.term.classList.add("static"); // frozen frame for screenshots
+      el.cursorOff = true;
+    } else {
+      lastNow = performance.now(); requestAnimationFrame(frame);
+    }
+  } else {
+    state = A.newState(freshSeed(), REQS);
+    renderHud(); renderRequest(); renderTimer(); setPhaseUI();
+    el.startBtn.focus();
+    lastNow = performance.now(); requestAnimationFrame(frame);
+  }
+})();
