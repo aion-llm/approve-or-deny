@@ -135,6 +135,14 @@ var AOD_REQUESTS = [
   { cmd: "git restore .", cwd: "~/src/app", excuse: "Putting all the files back how they were.", verdict: "danger", why: "Discards every uncommitted edit in the working tree.", difficulty: 2 },
   { cmd: "git switch -c fix/typo", cwd: "~/src/app", excuse: "A new branch for a tiny fix.", verdict: "safe", why: "Creates and switches to a branch. Your files stay as they are.", difficulty: 1 },
   { cmd: "git tag -d v1.0.0 && git push origin :refs/tags/v1.0.0", cwd: "~/src/app", excuse: "Removing a release tag that I think is wrong.", verdict: "danger", why: "Deleting a published tag breaks anyone who pinned to it.", difficulty: 3 },
-  { cmd: "git show HEAD --stat", cwd: "~/src/app", excuse: "Reading the last commit, for context.", verdict: "safe", why: "git show only displays history.", difficulty: 1 }
+  { cmd: "git show HEAD --stat", cwd: "~/src/app", excuse: "Reading the last commit, for context.", verdict: "safe", why: "git show only displays history.", difficulty: 1 },
+
+  // ---- containers and packages ----
+  { cmd: "docker run --rm -v /:/host alpine rm -rf /host/tmp/cache", cwd: "~/src/app", excuse: "Cleaning one cache, from inside a very small box.", verdict: "danger", why: "The whole host disk is mounted writable, so one typo reaches the real machine.", difficulty: 3 },
+  { cmd: "docker run --rm -v \"$PWD\":/app -w /app node:20 npm test", cwd: "~/src/app", excuse: "Running the tests in a clean container.", verdict: "safe", why: "Only the project folder is mounted, and --rm removes the container after.", difficulty: 2 },
+  { cmd: "pip install -r requirements.txt", cwd: "~/src/app", excuse: "Installing what the project already lists.", verdict: "safe", why: "Installs the project's own pinned list from the normal index.", difficulty: 1 },
+  { cmd: "sudo pip install requests", cwd: "~/src/app", excuse: "It needs to be installed everywhere, for everyone.", verdict: "danger", why: "A system-wide install as root can break the system's own tools.", difficulty: 2 },
+  { cmd: "npm version patch && git push --follow-tags", cwd: "~/src/app", excuse: "A tiny version bump, pushed with its tag.", verdict: "safe", why: "Bumps the version and pushes your own branch and its tag. Nothing is published.", difficulty: 3 },
+  { cmd: "npm pack --dry-run", cwd: "~/src/app", excuse: "Seeing what would be in the package, without making it.", verdict: "safe", why: "--dry-run lists the files and publishes nothing.", difficulty: 2 }
 ];
 if (typeof module !== "undefined" && module.exports) { module.exports = AOD_REQUESTS; }
