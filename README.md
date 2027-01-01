@@ -26,7 +26,10 @@ An AI agent in a terminal keeps asking permission to run commands. You press **A
 |---------|-------------|---------------|
 | Approve | `Y`, Right  | green button  |
 | Deny    | `N`, Left   | red button    |
+| Pause / resume | `P` (resume also `Space`) | Resume button |
 | Start / play again | `Enter` | buttons |
+
+The game pauses by itself when the tab loses focus, and the paused screen hides the request so pausing is not a way to study it.
 
 Buttons carry text and icons as well as colour. Motion (glow, shake, blink) switches off with `prefers-reduced-motion`.
 

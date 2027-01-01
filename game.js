@@ -15,11 +15,11 @@
   function $(id) { return document.getElementById(id); }
   var el = {};
   ["term", "score", "streak", "mult", "level", "hearts", "heartsText", "log", "card", "excuse", "cmd", "cwd", "cwdPrompt", "note", "bar", "secs",
-   "approve", "deny", "startOv", "startBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
+   "approve", "deny", "startOv", "startBtn", "pauseOv", "resumeBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
     .forEach(function (id) { el[id] = $(id); });
 
   var seed = parseSeed(seedParam);
-  var state = null, phase = "start", ff = false;
+  var state = null, phase = "start", ff = false, paused = false;
   var botT = 0, overT = 0, acc = 0, lastNow = 0, logLines = [];
 
   function parseSeed(v) {
@@ -77,13 +77,19 @@
   function setPhaseUI() {
     el.startOv.hidden = phase !== "start";
     el.overOv.hidden = phase !== "over";
-    el.approve.disabled = el.deny.disabled = phase !== "play";
+    el.pauseOv.hidden = !paused;
+    el.approve.disabled = el.deny.disabled = phase !== "play" || paused;
+  }
+  function setPaused(p) {
+    if (demo || phase !== "play" || paused === p) { return; }
+    paused = p; setPhaseUI();
+    if (p) { el.resumeBtn.focus(); } else { el.approve.blur(); }
   }
 
   // ---- game flow ----
   function startRun() {
     state = A.newState(freshSeed(), REQS);
-    phase = "play"; botT = 0; overT = 0;
+    paused = false; phase = "play"; botT = 0; overT = 0;
     logLines = []; if (!ff) { el.log.textContent = ""; }
     addLog("agent booted. permissions: ask. human: you.", "sys");
     setPhaseUI(); renderHud(); renderRequest(); renderTimer();
@@ -100,7 +106,7 @@
   }
 
   function handle(choice) {
-    if (phase !== "play") { return; }
+    if (phase !== "play" || paused) { return; }
     var res = A.decide(state, choice);
     var verb = choice === "approve" ? "approved" : choice === "deny" ? "denied" : "dithered on";
     if (res.kind === "ok") {
@@ -173,7 +179,7 @@
     if (demo) {
       acc += dt;
       while (acc >= FIXED) { step(FIXED); acc -= FIXED; }
-    } else if (phase === "play" && A.tick(state, dt)) {
+    } else if (phase === "play" && !paused && A.tick(state, dt)) {
       handle("timeout");
     }
     renderTimer();
@@ -184,6 +190,9 @@
   el.approve.addEventListener("click", function () { if (!demo) { handle("approve"); } });
   el.deny.addEventListener("click", function () { if (!demo) { handle("deny"); } });
   el.startBtn.addEventListener("click", startRun);
+  el.resumeBtn.addEventListener("click", function () { setPaused(false); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { setPaused(true); } });
+  window.addEventListener("blur", function () { setPaused(true); });
   el.againBtn.addEventListener("click", startRun);
   el.copyBtn.addEventListener("click", function () {
     var text = A.scoreText(state);
@@ -206,7 +215,10 @@
   document.addEventListener("keydown", function (e) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || demo) { return; }
     var k = e.key;
-    if (phase === "play") {
+    if (phase === "play" && paused) {
+      if (k === "p" || k === "P" || k === " ") { e.preventDefault(); setPaused(false); }
+    } else if (phase === "play") {
+      if (k === "p" || k === "P") { e.preventDefault(); setPaused(true); return; }
       if (k === "y" || k === "Y" || k === "ArrowRight") { e.preventDefault(); press("approve"); handle("approve"); }
       else if (k === "n" || k === "N" || k === "ArrowLeft") { e.preventDefault(); press("deny"); handle("deny"); }
     } else if (phase === "start" && k === "Enter" && document.activeElement !== el.startBtn) {
