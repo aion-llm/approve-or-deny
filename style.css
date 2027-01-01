@@ -90,3 +90,6 @@ body { min-height: 100vh; display: flex; justify-content: center; padding: 12px;
   .term, .term * { text-shadow: none; }
   .term { box-shadow: none; }
 }
+
+.mute { margin-left: auto; font: inherit; font-size: .8rem; color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; cursor: pointer; text-shadow: none; }
+.mute:hover, .mute:focus-visible { color: var(--fg); border-color: var(--fg); }

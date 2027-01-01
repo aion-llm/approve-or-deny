@@ -26,10 +26,13 @@ An AI agent in a terminal keeps asking permission to run commands. You press **A
 |---------|-------------|---------------|
 | Approve | `Y`, Right  | green button  |
 | Deny    | `N`, Left   | red button    |
+| Sound on / off | `M` | sound button in the title bar |
 | Pause / resume | `P` (resume also `Space`) | Resume button |
 | Start / play again | `Enter` | buttons |
 
 The game pauses by itself when the tab loses focus, and the paused screen hides the request so pausing is not a way to study it.
+
+Sound is a few short synthesized beeps (no audio files). It is on by default, `M` or the title-bar button mutes it, and the choice is kept in localStorage.
 
 Buttons carry text and icons as well as colour. Motion (glow, shake, blink) switches off with `prefers-reduced-motion`.
 

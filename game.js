@@ -15,7 +15,7 @@
   function $(id) { return document.getElementById(id); }
   var el = {};
   ["term", "score", "streak", "mult", "level", "hearts", "heartsText", "log", "card", "excuse", "cmd", "cwd", "cwdPrompt", "note", "bar", "secs",
-   "approve", "deny", "startOv", "startBtn", "pauseOv", "resumeBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
+   "approve", "deny", "muteBtn", "startOv", "startBtn", "pauseOv", "resumeBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
     .forEach(function (id) { el[id] = $(id); });
 
   var seed = parseSeed(seedParam);
@@ -30,6 +30,34 @@
 
   function getBest() { try { return parseInt(localStorage.getItem(STORE), 10) || 0; } catch (e) { return 0; } }
   function setBest(n) { try { localStorage.setItem(STORE, String(n)); } catch (e) { /* ignore */ } }
+
+  // ---- sound: tiny synthesized beeps, off when muted, nothing in demo mode ----
+  var MUTE_KEY = "approve-or-deny.muted";
+  var muted = false; try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch (e) { muted = false; }
+  var audio = null;
+  function beep(freq, len, type, delay) {
+    if (muted || demo || ff) { return; }
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) { return; }
+      audio = audio || new AC();
+      var t0 = audio.currentTime + (delay || 0), o = audio.createOscillator(), g = audio.createGain();
+      o.type = type || "square"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.06, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + len);
+    } catch (e) { /* no audio: fine */ }
+  }
+  var SFX = {
+    ok: function () { beep(660, 0.08); beep(880, 0.1, "square", 0.08); },
+    bad: function () { beep(180, 0.25, "sawtooth"); },
+    level: function () { beep(523, 0.08); beep(659, 0.08, "square", 0.08); beep(784, 0.12, "square", 0.16); },
+    over: function () { beep(300, 0.2, "sawtooth"); beep(220, 0.2, "sawtooth", 0.2); beep(140, 0.4, "sawtooth", 0.4); }
+  };
+  function renderMute() { el.muteBtn.textContent = "sound: " + (muted ? "off" : "on"); el.muteBtn.setAttribute("aria-pressed", muted ? "true" : "false"); }
+  function toggleMute() {
+    muted = !muted; renderMute();
+    try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (e) { /* ignore */ }
+    if (!muted) { SFX.ok(); }
+  }
 
   // ---- log ----
   function addLog(text, cls, tag) {
@@ -111,24 +139,25 @@
     var verb = choice === "approve" ? "approved" : choice === "deny" ? "denied" : "dithered on";
     if (res.kind === "ok") {
       addLog(res.req.cmd + "  -  " + res.why, "ok", "\u2714 +" + res.points);
-      flash("flash-ok", false);
+      flash("flash-ok", false); SFX.ok();
     } else if (res.kind === "disaster") {
       addLog("Approved " + res.req.cmd + "  -  " + res.why, "bad", "\u2716 -2\u2665");
-      flash("flash-bad", true);
+      flash("flash-bad", true); SFX.bad();
     } else if (res.kind === "useless") {
       addLog("Denied " + res.req.cmd + "  -  " + res.why + " " + GRUMPY[state.decisions % GRUMPY.length], "bad", "\u2716 -1\u2665 " + res.points + "pts");
-      flash("flash-bad", true);
+      flash("flash-bad", true); SFX.bad();
     } else {
       addLog("Too slow. The agent waited, then got bored. (" + verb + " " + res.req.cmd + ")", "bad", "\u2026 -1\u2665");
-      flash("flash-bad", true);
+      flash("flash-bad", true); SFX.bad();
     }
+    if (res.leveledUp && !state.over) { SFX.level(); }
     if (res.leveledUp) { addLog("level " + state.level + ": the agent is getting impatient (" + state.timeMax.toFixed(1) + "s per request).", "sys"); }
     renderHud();
     if (state.over) { endGame(); } else { renderRequest(); renderTimer(); }
   }
 
   function endGame() {
-    phase = "over"; overT = 0;
+    phase = "over"; overT = 0; SFX.over();
     var best = getBest(), isNew = state.score > best;
     if (!demo && isNew) { setBest(state.score); best = state.score; }
     el.finalScore.textContent = state.score;
@@ -190,6 +219,7 @@
   el.approve.addEventListener("click", function () { if (!demo) { handle("approve"); } });
   el.deny.addEventListener("click", function () { if (!demo) { handle("deny"); } });
   el.startBtn.addEventListener("click", startRun);
+  el.muteBtn.addEventListener("click", toggleMute);
   el.resumeBtn.addEventListener("click", function () { setPaused(false); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) { setPaused(true); } });
   window.addEventListener("blur", function () { setPaused(true); });
@@ -215,6 +245,7 @@
   document.addEventListener("keydown", function (e) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || demo) { return; }
     var k = e.key;
+    if (k === "m" || k === "M") { e.preventDefault(); toggleMute(); return; }
     if (phase === "play" && paused) {
       if (k === "p" || k === "P" || k === " ") { e.preventDefault(); setPaused(false); }
     } else if (phase === "play") {
@@ -227,6 +258,7 @@
   });
 
   // ---- boot ----
+  renderMute();
   el.bestScore.textContent = getBest();
   if (demo) {
     document.body.classList.add("static-off");
