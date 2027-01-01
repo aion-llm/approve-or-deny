@@ -51,6 +51,8 @@ URL options:
 
 Tests (Node, optional): `node test.js`
 
+To rebuild `media/preview.gif` from the demo (needs headless Chrome and ffmpeg): `sh tools/preview.sh`. It takes a few frames of `?demo=1&t=N` and writes the GIF; set `CHROME=/path/to/chrome` if the browser is not found.
+
 ## Add a request
 
 Edit `requests.js` and add an object:
@@ -71,7 +73,7 @@ Use plain tools and paths like `~/src/app`, `example.com` for any host, and no r
 
 ## Files
 
-`index.html`, `style.css`, `game.js` (UI and demo bot), `logic.js` (scoring, difficulty curve, seeded picking, verdicts), `requests.js` (data), `test.js`.
+`index.html`, `style.css`, `game.js` (UI and demo bot), `logic.js` (scoring, difficulty curve, seeded picking, verdicts, stats), `requests.js` (data), `test.js`, `tools/preview.sh` (rebuilds the preview GIF).
 
 ## About
 
