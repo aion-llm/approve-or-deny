@@ -103,7 +103,26 @@
     return "approve-or-deny: " + s.score + " points, " + s.bestStreak + " in a row";
   }
 
+  // Lifetime stats kept in localStorage. `old` is the parsed stored object (or anything).
+  function emptyStats() { return { runs: 0, decisions: 0, bestScore: 0, bestStreak: 0, bestLevel: 1 }; }
+  function mergeStats(old, s) {
+    var o = emptyStats(), k;
+    if (old && typeof old === "object") {
+      for (k in o) { if (typeof old[k] === "number" && isFinite(old[k]) && old[k] >= 0) { o[k] = Math.floor(old[k]); } }
+    }
+    o.runs += 1; o.decisions += s.decisions;
+    o.bestScore = Math.max(o.bestScore, s.score);
+    o.bestStreak = Math.max(o.bestStreak, s.bestStreak);
+    o.bestLevel = Math.max(o.bestLevel, s.level, 1);
+    return o;
+  }
+  function statsText(st) {
+    if (!st || !st.runs) { return "No runs yet."; }
+    return st.runs + (st.runs === 1 ? " run" : " runs") + " - " + st.decisions + " decisions - best streak " + st.bestStreak + " - best level " + st.bestLevel;
+  }
+
   var api = {
+    emptyStats: emptyStats, mergeStats: mergeStats, statsText: statsText,
     LIVES: LIVES, mulberry32: mulberry32, levelFor: levelFor, timeLimit: timeLimit,
     multiplier: multiplier, weight: weight, pickRequest: pickRequest, newState: newState,
     nextRequest: nextRequest, tick: tick, decide: decide, scoreText: scoreText

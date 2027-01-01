@@ -15,7 +15,7 @@
   function $(id) { return document.getElementById(id); }
   var el = {};
   ["term", "score", "streak", "mult", "level", "hearts", "heartsText", "log", "card", "excuse", "cmd", "cwd", "cwdPrompt", "note", "bar", "secs",
-   "approve", "deny", "muteBtn", "startOv", "startBtn", "pauseOv", "resumeBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
+   "approve", "deny", "muteBtn", "stats", "startOv", "startBtn", "pauseOv", "resumeBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
     .forEach(function (id) { el[id] = $(id); });
 
   var seed = parseSeed(seedParam);
@@ -29,6 +29,14 @@
   function freshSeed() { return seed !== null ? seed : (Math.floor(Math.random() * 4294967296) >>> 0); }
 
   function getBest() { try { return parseInt(localStorage.getItem(STORE), 10) || 0; } catch (e) { return 0; } }
+  var STATS = "approve-or-deny.stats";
+  function getStats() { try { return JSON.parse(localStorage.getItem(STATS)); } catch (e) { return null; } }
+  function saveStats() {
+    if (demo) { return; }
+    try { localStorage.setItem(STATS, JSON.stringify(A.mergeStats(getStats(), state))); } catch (e) { /* ignore */ }
+  }
+  function renderStats() { el.stats.textContent = A.statsText(statsNow()); }
+  function statsNow() { var s = getStats(); if (!s || !s.runs) { return null; } return s; }
   function setBest(n) { try { localStorage.setItem(STORE, String(n)); } catch (e) { /* ignore */ } }
 
   // ---- sound: tiny synthesized beeps, off when muted, nothing in demo mode ----
@@ -160,6 +168,7 @@
     phase = "over"; overT = 0; SFX.over();
     var best = getBest(), isNew = state.score > best;
     if (!demo && isNew) { setBest(state.score); best = state.score; }
+    saveStats(); renderStats();
     el.finalScore.textContent = state.score;
     el.finalStreak.textContent = state.bestStreak;
     el.bestScore.textContent = demo ? state.score : best;
@@ -258,7 +267,7 @@
   });
 
   // ---- boot ----
-  renderMute();
+  renderMute(); renderStats();
   el.bestScore.textContent = getBest();
   if (demo) {
     document.body.classList.add("static-off");

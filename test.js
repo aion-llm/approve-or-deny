@@ -93,4 +93,16 @@ t("score text", function () {
   var s = A.newState(1, R); s.score = 42; s.bestStreak = 9;
   assert.strictEqual(A.scoreText(s), "approve-or-deny: 42 points, 9 in a row");
 });
+t("lifetime stats merge, clamp junk and read back", function () {
+  var s = A.newState(3, R); s.score = 90; s.bestStreak = 12; s.decisions = 20; s.level = 4;
+  var a = A.mergeStats(null, s);
+  assert.deepStrictEqual(a, { runs: 1, decisions: 20, bestScore: 90, bestStreak: 12, bestLevel: 4 });
+  s.score = 10; s.bestStreak = 3; s.decisions = 5; s.level = 2;
+  var b = A.mergeStats(a, s);
+  assert.deepStrictEqual(b, { runs: 2, decisions: 25, bestScore: 90, bestStreak: 12, bestLevel: 4 });
+  var junk = A.mergeStats({ runs: "many", decisions: -4, bestScore: NaN, bestStreak: 2.9 }, s);
+  assert.strictEqual(junk.runs, 1); assert.strictEqual(junk.decisions, 5); assert.strictEqual(junk.bestStreak, 3);
+  assert.strictEqual(A.statsText(A.emptyStats()), "No runs yet.");
+  assert.ok(/^2 runs - 25 decisions - best streak 12 - best level 4$/.test(A.statsText(b)));
+});
 console.log("\n" + n + " tests passed");
