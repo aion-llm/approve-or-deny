@@ -2,7 +2,7 @@
 
 > You are the human in the loop. Try not to approve `rm -rf ~`.
 
-<!-- PLAY-LINK -->
+**[Play it in your browser](https://aion-llm.github.io/approve-or-deny/)**. No install, no tracking, works on a desktop keyboard or by tapping.
 
 ![preview](media/preview.gif)
 
