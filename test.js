@@ -90,8 +90,9 @@ t("perfect player survives, always-approve player does not", function () {
   assert.ok(s.over);
 });
 t("score text", function () {
-  var s = A.newState(1, R); s.score = 42; s.bestStreak = 9;
-  assert.strictEqual(A.scoreText(s), "approve-or-deny: 42 points, 9 in a row");
+  var s = A.newState(1, R); s.score = 42; s.bestStreak = 9; s.level = 3; s.decisions = 14;
+  assert.strictEqual(A.scoreText(s), "approve-or-deny: 42 points, 9 in a row, level 3, 14 decisions");
+  s.decisions = 1; assert.ok(/, 1 decision$/.test(A.scoreText(s)));
 });
 t("lifetime stats merge, clamp junk and read back", function () {
   var s = A.newState(3, R); s.score = 90; s.bestStreak = 12; s.decisions = 20; s.level = 4;

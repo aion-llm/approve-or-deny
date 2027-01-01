@@ -100,7 +100,7 @@
   }
 
   function scoreText(s) {
-    return "approve-or-deny: " + s.score + " points, " + s.bestStreak + " in a row";
+    return "approve-or-deny: " + s.score + " points, " + s.bestStreak + " in a row, level " + s.level + ", " + s.decisions + (s.decisions === 1 ? " decision" : " decisions");
   }
 
   // Lifetime stats kept in localStorage. `old` is the parsed stored object (or anything).

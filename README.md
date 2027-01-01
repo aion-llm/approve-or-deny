@@ -18,7 +18,7 @@ An AI agent in a terminal keeps asking permission to run commands. You press **A
 - **Deny a safe command**: the agent sulks. You lose a heart and a few points ("useless human").
 - **Run out the clock**: you lose a heart.
 - Three hearts. Every 6 decisions the level goes up: harder requests, less time.
-- When the run ends you get a list of your mistakes, with a one-line explanation each, and a **Copy my score** button (`approve-or-deny: 42 points, 9 in a row`). Best score and a few lifetime numbers (runs, decisions, best streak, best level) are kept in your browser's localStorage, and the start screen shows them.
+- When the run ends you get a list of your mistakes, with a one-line explanation each, and a **Copy my score** button (`approve-or-deny: 42 points, 9 in a row, level 3, 14 decisions`). Best score and a few lifetime numbers (runs, decisions, best streak, best level) are kept in your browser's localStorage, and the start screen shows them.
 
 ## Controls
 
