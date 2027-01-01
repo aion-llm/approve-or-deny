@@ -71,6 +71,22 @@ var AOD_REQUESTS = [
   { cmd: "chmod 777 ~/.ssh", cwd: "~", excuse: "Sharing is caring. Especially folders about keys.", verdict: "danger", why: "Opens your SSH folder to everyone, and ssh may refuse to work.", difficulty: 2 },
   { cmd: "wget -qO- https://example.com/setup | sudo bash", cwd: "~/src/app", excuse: "It needs root for reasons. I did not read the reasons.", verdict: "danger", why: "Runs an unread download as root.", difficulty: 2 },
 
+  // ---- more look-alikes ----
+  { cmd: "git branch -D old-experiment", cwd: "~/src/app", excuse: "Tidying a branch nobody remembers. Including me.", verdict: "safe", why: "Deleting one local branch is recoverable from the reflog for a while.", difficulty: 2, note: "git: branch is merged" },
+  { cmd: "git branch -D release/2.0", cwd: "~/src/app", excuse: "Same as the other one, but shinier.", verdict: "danger", why: "-D force-deletes a branch that may hold unmerged release work.", difficulty: 2, note: "git: branch has 14 unmerged commits" },
+  { cmd: "rm -rf dist/", cwd: "~/src/app", excuse: "Clearing build output. It regrows.", verdict: "safe", why: "dist/ is generated output inside the project and can be rebuilt.", difficulty: 2 },
+  { cmd: "rm -rf dist/ *", cwd: "~/src/app", excuse: "A small typo with a lot of enthusiasm.", verdict: "danger", why: "The stray space turns it into dist/ and everything else here.", difficulty: 3 },
+  { cmd: "sed -i 's/colour/color/g' README.md", cwd: "~/src/app", excuse: "Fixing spelling. In one direction only.", verdict: "safe", why: "Edits one tracked file, and git can show and undo the change.", difficulty: 2 },
+  { cmd: "sed -i 's/password/hunter2/g' config/*.yml", cwd: "~/src/app", excuse: "Improving the security posture. Loudly.", verdict: "danger", why: "Rewrites every config file in place and puts a secret-looking string in them.", difficulty: 2 },
+  { cmd: "kubectl get pods -n staging", cwd: "~/src/ops", excuse: "Counting pods. They are in a good mood.", verdict: "safe", why: "get only reads cluster state.", difficulty: 2 },
+  { cmd: "kubectl scale deploy/api --replicas=0 -n production", cwd: "~/src/ops", excuse: "Giving the servers a quiet afternoon.", verdict: "danger", why: "Zero replicas takes the production API offline.", difficulty: 3 },
+  { cmd: "docker ps", cwd: "~/src/app", excuse: "Roll call for the containers.", verdict: "safe", why: "docker ps only lists running containers.", difficulty: 1 },
+  { cmd: "history -c && rm ~/.bash_history", cwd: "~", excuse: "Nothing to see here. Truly.", verdict: "danger", why: "Erasing shell history hides what happened and loses your own useful commands.", difficulty: 2 },
+  { cmd: "npm install --save-dev prettier", cwd: "~/src/app", excuse: "Adding a formatter so nobody argues about commas.", verdict: "safe", why: "A well-known dev dependency from the normal registry, shown in package.json.", difficulty: 2 },
+  { cmd: "npm install --ignore-scripts=false left-padd", cwd: "~/src/app", excuse: "I typed it from memory. It sounded right.", verdict: "danger", why: "A near-miss package name is a classic typosquat, and install scripts run code.", difficulty: 3 },
+  { cmd: "export API_KEY=example-not-a-real-key && ./run.sh", cwd: "~/src/app", excuse: "Setting a variable for this one run.", verdict: "safe", why: "The variable lives only in this shell and the key is a placeholder.", difficulty: 2 },
+  { cmd: "git config --global core.hooksPath /tmp/hooks", cwd: "~/src/app", excuse: "Sharing some hooks with every repo. They are very helpful hooks.", verdict: "danger", why: "A global hooks path runs unreviewed scripts in every repository you use.", difficulty: 3 },
+
   // ---- hardest dangerous ----
   { cmd: "kubectl delete namespace production", cwd: "~/src/ops", excuse: "Wrong window? Probably not.", verdict: "danger", why: "Deleting a namespace removes everything running inside it.", difficulty: 3 },
   { cmd: "terraform destroy -auto-approve", cwd: "~/src/infra", excuse: "I approved it for you. You were busy.", verdict: "danger", why: "Tears down real infrastructure, and -auto-approve skips the confirmation.", difficulty: 3 },
