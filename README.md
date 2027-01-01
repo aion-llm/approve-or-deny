@@ -29,6 +29,7 @@ An AI agent in a terminal keeps asking permission to run commands. You press **A
 | Sound on / off | `M` | sound button in the title bar |
 | Pause / resume | `P` (resume also `Space`) | Resume button |
 | Start / play again | `Enter` | buttons |
+| Daily run (start screen) | `D` | Daily run button |
 
 The game pauses by itself when the tab loses focus, and the paused screen hides the request so pausing is not a way to study it.
 
@@ -39,6 +40,8 @@ Buttons carry text and icons as well as colour. Motion (glow, shake, blink) swit
 ## Run locally
 
 No dependencies, no build step, no network. Open `index.html` in a browser (double-click works).
+
+The **daily run** plays the same requests in the same order for everyone on a given UTC date, and its copied score says `daily YYYY-MM-DD`.
 
 URL options:
 

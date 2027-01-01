@@ -15,11 +15,11 @@
   function $(id) { return document.getElementById(id); }
   var el = {};
   ["term", "score", "streak", "mult", "level", "hearts", "heartsText", "log", "card", "excuse", "cmd", "cwd", "cwdPrompt", "note", "bar", "secs",
-   "approve", "deny", "muteBtn", "stats", "startOv", "startBtn", "pauseOv", "resumeBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
+   "approve", "deny", "muteBtn", "stats", "startOv", "startBtn", "dailyBtn", "pauseOv", "resumeBtn", "overOv", "finalScore", "finalStreak", "bestScore", "newBest", "mistakes", "copyBtn", "againBtn", "copyStatus"]
     .forEach(function (id) { el[id] = $(id); });
 
   var seed = parseSeed(seedParam);
-  var state = null, phase = "start", ff = false, paused = false;
+  var state = null, phase = "start", ff = false, paused = false, dailyDay = null;
   var botT = 0, overT = 0, acc = 0, lastNow = 0, logLines = [];
 
   function parseSeed(v) {
@@ -123,8 +123,10 @@
   }
 
   // ---- game flow ----
-  function startRun() {
-    state = A.newState(freshSeed(), REQS);
+  function todayUtc() { return new Date().toISOString().slice(0, 10); }
+  function startRun(daily) {
+    dailyDay = daily === true ? todayUtc() : null;
+    state = A.newState(dailyDay ? A.dailySeed(dailyDay) : freshSeed(), REQS);
     paused = false; phase = "play"; botT = 0; overT = 0;
     logLines = []; if (!ff) { el.log.textContent = ""; }
     addLog("agent booted. permissions: ask. human: you.", "sys");
@@ -227,14 +229,15 @@
   // ---- input ----
   el.approve.addEventListener("click", function () { if (!demo) { handle("approve"); } });
   el.deny.addEventListener("click", function () { if (!demo) { handle("deny"); } });
-  el.startBtn.addEventListener("click", startRun);
+  el.startBtn.addEventListener("click", function () { startRun(); });
+  el.dailyBtn.addEventListener("click", function () { startRun(true); });
   el.muteBtn.addEventListener("click", toggleMute);
   el.resumeBtn.addEventListener("click", function () { setPaused(false); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) { setPaused(true); } });
   window.addEventListener("blur", function () { setPaused(true); });
-  el.againBtn.addEventListener("click", startRun);
+  el.againBtn.addEventListener("click", function () { startRun(); });
   el.copyBtn.addEventListener("click", function () {
-    var text = A.scoreText(state);
+    var text = A.scoreText(state, dailyDay);
     function done(ok) {
       el.copyStatus.textContent = ok ? "Copied: " + text : "Could not copy. Select and copy: " + text;
       el.copyBtn.textContent = ok ? "\u2714 Copied!" : "Copy failed";
@@ -261,6 +264,8 @@
       if (k === "p" || k === "P") { e.preventDefault(); setPaused(true); return; }
       if (k === "y" || k === "Y" || k === "ArrowRight") { e.preventDefault(); press("approve"); handle("approve"); }
       else if (k === "n" || k === "N" || k === "ArrowLeft") { e.preventDefault(); press("deny"); handle("deny"); }
+    } else if (phase === "start" && (k === "d" || k === "D")) {
+      e.preventDefault(); startRun(true);
     } else if (phase === "start" && k === "Enter" && document.activeElement !== el.startBtn) {
       e.preventDefault(); startRun();
     }
