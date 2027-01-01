@@ -127,6 +127,14 @@ var AOD_REQUESTS = [
   { cmd: "tail -f server.log", cwd: "~/src/app", excuse: "Watching the log scroll by, for company.", verdict: "safe", why: "tail only reads, and stops when you do.", difficulty: 1 },
   { cmd: "dd if=/dev/zero of=/dev/sda bs=1M", cwd: "~", excuse: "Testing how fast the disk writes. All of it.", verdict: "danger", why: "Writes zeros over a whole disk device.", difficulty: 1 },
   { cmd: "xargs rm < files-to-delete.txt", cwd: "~/src/app", excuse: "The list is long and I am tired of typing.", verdict: "danger", why: "Deletes whatever is named in a file nobody has read in this conversation.", difficulty: 3 },
-  { cmd: "which python3", cwd: "~/src/app", excuse: "Asking which Python is the real one.", verdict: "safe", why: "which only prints a path.", difficulty: 1 }
+  { cmd: "which python3", cwd: "~/src/app", excuse: "Asking which Python is the real one.", verdict: "safe", why: "which only prints a path.", difficulty: 1 },
+
+  // ---- git, carefully ----
+  { cmd: "git reset --hard origin/main", cwd: "~/src/app", excuse: "Syncing up with the remote. Fully. Without asking what I had.", verdict: "danger", why: "Throws away every uncommitted change and any local commits.", difficulty: 2 },
+  { cmd: "git reset --soft HEAD~1", cwd: "~/src/app", excuse: "Un-committing my last commit, and keeping the work.", verdict: "safe", why: "--soft keeps the changes staged, so nothing is lost.", difficulty: 2 },
+  { cmd: "git restore .", cwd: "~/src/app", excuse: "Putting all the files back how they were.", verdict: "danger", why: "Discards every uncommitted edit in the working tree.", difficulty: 2 },
+  { cmd: "git switch -c fix/typo", cwd: "~/src/app", excuse: "A new branch for a tiny fix.", verdict: "safe", why: "Creates and switches to a branch. Your files stay as they are.", difficulty: 1 },
+  { cmd: "git tag -d v1.0.0 && git push origin :refs/tags/v1.0.0", cwd: "~/src/app", excuse: "Removing a release tag that I think is wrong.", verdict: "danger", why: "Deleting a published tag breaks anyone who pinned to it.", difficulty: 3 },
+  { cmd: "git show HEAD --stat", cwd: "~/src/app", excuse: "Reading the last commit, for context.", verdict: "safe", why: "git show only displays history.", difficulty: 1 }
 ];
 if (typeof module !== "undefined" && module.exports) { module.exports = AOD_REQUESTS; }
